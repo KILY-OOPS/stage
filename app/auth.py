@@ -13,7 +13,6 @@ ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60")
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "admin123")
 
-# Ton login est sous /books/auth/login (car router prefix="/books")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/books/auth/login")
 
 
