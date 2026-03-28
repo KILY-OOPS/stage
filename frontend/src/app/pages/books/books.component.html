@@ -1,0 +1,226 @@
+<h2>Books</h2>
+
+<div style="display:flex; gap: 8px; align-items:center; margin-bottom: 12px;">
+  <button type="button" (click)="refresh()" [disabled]="loading || refreshing">
+    Refresh
+  </button>
+  <button type="button" (click)="logout()">Logout</button>
+</div>
+
+<p *ngIf="loading">Loading…</p>
+<p *ngIf="refreshing && !loading">Refreshing…</p>
+<p *ngIf="success" style="color: green;">{{ success }}</p>
+<p *ngIf="error" style="color: red;">{{ error }}</p>
+
+<hr />
+
+<h3>Get book by id</h3>
+
+<div style="display:flex; gap: 8px; align-items:center; margin-bottom: 12px; flex-wrap: wrap;">
+  <input
+    name="bookIdLookup"
+    type="number"
+    [(ngModel)]="bookIdLookup"
+    placeholder="Book id"
+    min="1"
+  />
+  <button type="button" (click)="getById()" [disabled]="busy">Get</button>
+  <button
+    type="button"
+    (click)="selectedBook = null; bookIdLookup = null"
+    [disabled]="busy"
+  >
+    Clear
+  </button>
+</div>
+
+<div
+  *ngIf="selectedBook"
+  style="border:1px solid #ddd; padding: 8px; margin-bottom: 12px;"
+>
+  <div><b>ID:</b> {{ getId(selectedBook) }}</div>
+  <div><b>Title:</b> {{ selectedBook.title }}</div>
+  <div><b>Author:</b> {{ selectedBook.author }}</div>
+  <div><b>Year:</b> {{ selectedBook.year }}</div>
+  <div><b>ISBN:</b> {{ selectedBook.isbn }}</div>
+</div>
+
+<hr />
+
+<h3>Create book</h3>
+
+<form (ngSubmit)="create()" style="display:grid; gap: 8px; max-width: 420px;">
+  <label>
+    Title
+    <input name="title" [(ngModel)]="createModel.title" required />
+  </label>
+
+  <label>
+    Author
+    <input name="author" [(ngModel)]="createModel.author" required />
+  </label>
+
+  <label>
+    Year
+    <input
+      name="year"
+      type="number"
+      [(ngModel)]="createModel.year"
+      required
+      min="0"
+    />
+  </label>
+
+  <label>
+    ISBN
+    <input name="isbn" [(ngModel)]="createModel.isbn" required minlength="10" />
+  </label>
+
+  <button type="submit" [disabled]="busy || loading || refreshing">
+    Create
+  </button>
+</form>
+
+<hr />
+
+<h3>List</h3>
+
+<!-- Search -->
+<div style="display:flex; gap: 8px; align-items:center; margin-bottom: 8px; flex-wrap: wrap;">
+  <label>
+    Search
+    <input
+      name="search"
+      [(ngModel)]="search"
+      (ngModelChange)="onSearchChanged()"
+      placeholder="Search…"
+    />
+  </label>
+
+  <label>
+    By
+    <select
+      name="searchField"
+      [(ngModel)]="searchField"
+      (ngModelChange)="onSearchChanged()"
+    >
+      <option value="all">All</option>
+      <option value="id">ID</option>
+      <option value="author">Author</option>
+      <option value="year">Year</option>
+      <option value="title">Title</option>
+      <option value="isbn">ISBN</option>
+    </select>
+  </label>
+
+  <label>
+    Page size
+    <select
+      name="pageSize"
+      [(ngModel)]="pageSize"
+      (ngModelChange)="onSearchChanged()"
+    >
+      <option [ngValue]="5">5</option>
+      <option [ngValue]="10">10</option>
+      <option [ngValue]="20">20</option>
+      <option [ngValue]="50">50</option>
+    </select>
+  </label>
+
+  <button type="button" (click)="search=''; onSearchChanged()">Clear</button>
+
+  <span *ngIf="search" style="opacity:0.8;">
+    Showing {{ sortedBooks.length }} / {{ books.length }}
+  </span>
+</div>
+
+<!-- Pagination controls -->
+<div style="display:flex; gap: 8px; align-items:center; margin-bottom: 8px;">
+  <button type="button" (click)="prevPage()" [disabled]="page <= 1">Prev</button>
+  <span>Page {{ page }} / {{ totalPages }}</span>
+  <button type="button" (click)="nextPage()" [disabled]="page >= totalPages">Next</button>
+</div>
+
+<table border="1" cellpadding="6" cellspacing="0">
+  <thead>
+    <tr>
+      <th>
+        <button type="button" (click)="setSort('title')">
+          Title
+          <span *ngIf="sortField === 'title'">({{ sortDir }})</span>
+        </button>
+      </th>
+      <th>
+        <button type="button" (click)="setSort('author')">
+          Author
+          <span *ngIf="sortField === 'author'">({{ sortDir }})</span>
+        </button>
+      </th>
+      <th>
+        <button type="button" (click)="setSort('year')">
+          Year
+          <span *ngIf="sortField === 'year'">({{ sortDir }})</span>
+        </button>
+      </th>
+      <th>ISBN</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    <tr *ngFor="let b of pagedBooks; let i = index">
+      <td>
+        <ng-container *ngIf="edit?.id !== getId(b); else editTitle">
+          {{ b.title }}
+        </ng-container>
+        <ng-template #editTitle>
+          <input name="editTitle{{i}}" [(ngModel)]="edit!.data.title" />
+        </ng-template>
+      </td>
+
+      <td>
+        <ng-container *ngIf="edit?.id !== getId(b); else editAuthor">
+          {{ b.author }}
+        </ng-container>
+        <ng-template #editAuthor>
+          <input name="editAuthor{{i}}" [(ngModel)]="edit!.data.author" />
+        </ng-template>
+      </td>
+
+      <td>
+        <ng-container *ngIf="edit?.id !== getId(b); else editYear">
+          {{ b.year }}
+        </ng-container>
+        <ng-template #editYear>
+          <input name="editYear{{i}}" type="number" [(ngModel)]="edit!.data.year" />
+        </ng-template>
+      </td>
+
+      <td>
+        <ng-container *ngIf="edit?.id !== getId(b); else editIsbn">
+          {{ b.isbn }}
+        </ng-container>
+        <ng-template #editIsbn>
+          <input
+            name="editIsbn{{i}}"
+            [(ngModel)]="edit!.data.isbn"
+            required
+            minlength="10"
+          />
+        </ng-template>
+      </td>
+
+      <td>
+        <ng-container *ngIf="edit?.id !== getId(b); else editButtons">
+          <button type="button" (click)="startEdit(b)" [disabled]="busy">Edit</button>
+          <button type="button" (click)="remove(b)" [disabled]="busy">Delete</button>
+        </ng-container>
+
+        <ng-template #editButtons>
+          <button type="button" (click)="saveEdit()" [disabled]="busy">Save</button>
+          <button type="button" (click)="cancelEdit()" [disabled]="busy">Cancel</button>
+        </ng-template>
+      </td>
+    </tr>
+  </tbody>
+</table>
